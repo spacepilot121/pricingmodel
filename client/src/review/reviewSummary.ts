@@ -4,7 +4,7 @@ export function quickSummary(report:Review):QuickSummary{
   const material=materialReputationFindings(report.findings,report.sources);
   const outcome=reputationOutcome(report.findings,report.sources,report.search,report.warnings);
   const significant=material.find(f=>f.concern==='significant');
-  if(outcome==='Significant concern identified')return {label:'High concern',tone:'danger',reason:((significant?.status==='allegation'?'Serious allegation reported: ':'')+(significant?.explanation||'A serious public reputation concern was found.')).slice(0,220)};
+  if(outcome==='Significant concern identified')return {label:'High concern',tone:'danger',reason:((significant?.status==='allegation'&&!/^(reported|alleged|allegations)/i.test(significant.explanation)?'Serious allegation reported: ':'')+(significant?.explanation||'A serious public reputation concern was found.')).slice(0,220)};
   if(outcome==='Review required')return {label:'Needs review',tone:'attention',reason:(material[0]?.explanation||'A potentially adverse report needs an identity check before it can be attributed to this creator.').slice(0,220)};
   if(outcome==='Insufficient evidence')return {label:'Check incomplete',tone:'limited',reason:!report.search?'Run a fresh public reputation search.':report.search.completed<report.search.required?'Only '+report.search.completed+' of '+report.search.required+' reputation searches completed. Retry the check.':'The AI evidence assessment did not complete reliably. Retry the check.'};
   return {label:'No concerns found',tone:'clear',reason:'No material reputation concerns found in '+report.search!.completed+' completed public searches.'};

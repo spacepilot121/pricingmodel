@@ -83,11 +83,25 @@ assert.equal(summary.quickSummary({...cleanReport,findings:[seriousFinding],sour
 const allegationSource={...source,id:'sexual',kind:'article',text:'A named complainant has accused the creator of sexual misconduct. The creator denies the allegation; no conviction has been reported.'};
 const allegationFinding={...seriousFinding,status:'allegation',riskCategory:'sexualMisconduct',evidence:[{sourceId:'sexual',quote:allegationSource.text}]};
 assert.equal(engine.validateFindings([allegationFinding],[allegationSource])[0].concern,'significant');
-assert(summary.quickSummary({...cleanReport,findings:[allegationFinding],sources:[allegationSource]}).reason.startsWith('Serious allegation reported:'));
+assert(/allegation/i.test(summary.quickSummary({...cleanReport,findings:[allegationFinding],sources:[allegationSource]}).reason));
 assert.equal(engine.validateFindings([{...seriousFinding,subjectRole:'victim or witness'}],[seriousSource])[0].concern,'context');
 assert.equal(engine.validateFindings([{...seriousFinding,caseStatus:'resolved or exonerated'}],[seriousSource])[0].concern,'review');
 assert.equal(engine.validateFindings([seriousFinding],[{...seriousSource,kind:'search snippet'}])[0].concern,'significant');
 assert.equal(engine.validateFindings([{...seriousFinding,evidenceBasis:'opinion or commentary'}],[seriousSource])[0].concern,'review');
+// Serious safeguarding allegations must escalate even if GPT chose the softer review label.
+const youthSource={...source,id:'youth',text:'The creator has faced allegations of predatory behaviour towards young fans.',kind:'search snippet'};
+const youthFinding={...finding,concern:'review',riskCategory:'seriousPublicControversy',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Conduct towards fans',evidence:[{sourceId:'youth',quote:youthSource.text}]};
+const youthResult=engine.validateFindings([youthFinding],[youthSource])[0];assert.equal(youthResult.concern,'significant');assert.equal(youthResult.status,'allegation');assert(!youthResult.explanation.includes('minors'));
+assert.equal(summary.quickSummary({...cleanReport,findings:[youthFinding],sources:[youthSource]}).label,'High concern');
+assert.equal(engine.validateFindings([{...youthFinding,evidenceBasis:'opinion or commentary'}],[youthSource])[0].concern,'review');
+assert.equal(engine.validateFindings([{...youthFinding,subjectRole:'victim or witness'}],[youthSource])[0].concern,'context');
+assert.equal(engine.validateFindings([{...youthFinding,caseStatus:'resolved or exonerated'}],[youthSource])[0].concern,'review');
+const bareMention={...youthSource,text:'The creator is mentioned in an online list of predatory influencers.'};
+assert.notEqual(engine.validateFindings([{...youthFinding,evidence:[{sourceId:'youth',quote:bareMention.text}]}],[bareMention])[0].concern,'significant');
+const admissionSource={...youthSource,text:'The creator apologised for sending sexually explicit messages to underage fans.'};
+const admissionFinding={...youthFinding,status:'response',evidenceBasis:'direct statement',evidence:[{sourceId:'youth',quote:admissionSource.text}]};
+const admissionResult=engine.validateFindings([admissionFinding],[admissionSource])[0];assert.equal(admissionResult.concern,'significant');assert.equal(admissionResult.riskCategory,'harmToMinors');
+assert.equal(engine.validateFindings([{...allegationFinding,concern:'review'}],[allegationSource])[0].concern,'significant');
 const legacy={...cleanReport,id:'old-style',criteriaVersion:undefined,findings:[styleFinding],sources:[styleSource],outcomes:{...cleanReport.outcomes,content:'Significant concern identified'}};
 engine.saveReport(legacy);const recalibrated=engine.loadReports().find(r=>r.id==='old-style');assert.equal(recalibrated.findings[0].concern,'context');assert(!Object.values(recalibrated.outcomes).includes('Significant concern identified'));
 const html=summary.buildReportHtml({...report,channel:{...report.channel,title:'<script>alert(1)</script>'},sources:[{...source,url:'javascript:alert(1)',title:'<img src=x onerror=alert(1)>'}]});

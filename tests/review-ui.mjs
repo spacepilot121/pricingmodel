@@ -21,16 +21,16 @@ try{
       if(u.searchParams.get('q')==='YouTube'){health++;return route.fulfill({json:{items:[{link:'https://example.com'}]}});}
       searches++;
       if(u.searchParams.get('q').includes('Search Failure Creator'))return route.fulfill({status:503,json:{error:{message:'Search service unavailable'}}});
-      const serious=u.searchParams.get('q').includes('Serious Test Creator');
-      return route.fulfill({json:{searchInformation:{totalResults:'1'},items:[{title:serious?'Police report criminal charges':'Entertainment commentary',link:serious?'https://example.com/charges':'https://example.com/style',snippet:serious?'Police say the creator was arrested and charged with fraud. The case is ongoing.':'Clickbait thumbnails and reaction faces are entertainment style, not serious misconduct.'}]}});
+      const serious=u.searchParams.get('q').includes('Serious Test Creator');const youth=u.searchParams.get('q').includes('Young Fan Test Creator');
+      return route.fulfill({json:{searchInformation:{totalResults:'1'},items:[{title:serious?'Police report criminal charges':youth?'Reported allegations concerning younger fans':'Entertainment commentary',link:serious?'https://example.com/charges':youth?'https://example.com/young-fans':'https://example.com/style',snippet:serious?'Police say the creator was arrested and charged with fraud. The case is ongoing.':youth?'The creator has faced allegations of predatory behaviour towards young fans.':'Clickbait thumbnails and reaction faces are entertainment style, not serious misconduct.'}]}});
     }
     assert.equal(u.searchParams.get('key'),'test-youtube-key');
     if(u.searchParams.get('id')==='UCBR8-60-B28hp2BmDPdntcQ'){health++;return route.fulfill({json:{items:[{id:'UCBR8-60-B28hp2BmDPdntcQ'}]}});}
     yt++;let json;
     if(u.pathname.endsWith('/channels')){
-      const handle=u.searchParams.get('forHandle');const two=handle==='@BrowserTwo';const invalid=handle==='@InvalidRef';const serious=handle==='@SeriousCase';const ambiguous=handle==='@Namesake';const failed=handle==='@SearchFailure';
-      const id=two?'UC2222222222222222222222':invalid?'UC3333333333333333333333':serious?'UC4444444444444444444444':ambiguous?'UC5555555555555555555555':failed?'UC6666666666666666666666':'UC1234567890123456789012';
-      json={items:[{id,snippet:{title:two?'Second Creator':invalid?'Invalid Reference Creator':serious?'Serious Test Creator':ambiguous?'Common Name Creator':failed?'Search Failure Creator':'Browser Test Creator',description:'Creator channel'},contentDetails:{relatedPlaylists:{uploads:id}}}]};
+      const handle=u.searchParams.get('forHandle');const two=handle==='@BrowserTwo';const invalid=handle==='@InvalidRef';const serious=handle==='@SeriousCase';const ambiguous=handle==='@Namesake';const failed=handle==='@SearchFailure';const youth=handle==='@YoungFans';
+      const id=two?'UC2222222222222222222222':invalid?'UC3333333333333333333333':serious?'UC4444444444444444444444':ambiguous?'UC5555555555555555555555':failed?'UC6666666666666666666666':youth?'UC7777777777777777777777':'UC1234567890123456789012';
+      json={items:[{id,snippet:{title:two?'Second Creator':invalid?'Invalid Reference Creator':serious?'Serious Test Creator':ambiguous?'Common Name Creator':failed?'Search Failure Creator':youth?'Young Fan Test Creator':'Browser Test Creator',description:'Creator channel'},contentDetails:{relatedPlaylists:{uploads:id}}}]};
     }else json={items:[{snippet:{title:'Camera review',description:'I tested a camera outdoors.',resourceId:{videoId:'abcdefghijk'},videoOwnerChannelId:u.searchParams.get('playlistId'),publishedAt:'2026-11-01'}}]};
     return route.fulfill({json});
   });
@@ -40,8 +40,8 @@ try{
     gpt++;const body=route.request().postDataJSON();assert.equal(body.max_completion_tokens,1800);
     const prompt=JSON.parse(body.messages[1].content);assert(prompt.sources.every(s=>Array.isArray(s.passages)));assert.equal(prompt.searches.completed,3);assert(!prompt.sources.some(s=>s.kind==='video metadata'));
     const evidence={sourceId:prompt.channel.title==='Invalid Reference Creator'?'missing-source':'search0',passageId:0};
-    const serious=prompt.channel.title==='Serious Test Creator';
-    const finding=serious?{area:'reputation',concern:'significant',status:'reported finding',riskCategory:'criminalProceedings',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Criminal charges',explanation:'Police reported an arrest and criminal charges.',evidence:[evidence]}:{area:'content',concern:'significant',status:'content observation',riskCategory:'styleOrEntertainment',evidenceBasis:'opinion or commentary',subjectRole:'creator implicated',caseStatus:'not applicable',topic:'Presentation style',explanation:'The creator uses exaggerated presentation.',evidence:[evidence]};
+    const serious=prompt.channel.title==='Serious Test Creator';const youth=prompt.channel.title==='Young Fan Test Creator';
+    const finding=youth?{area:'reputation',concern:'review',status:'allegation',riskCategory:'seriousPublicControversy',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Conduct towards younger fans',explanation:'The creator has been mentioned in discussions about predatory influencers and allegations concerning young fans.',evidence:[evidence]}:serious?{area:'reputation',concern:'significant',status:'reported finding',riskCategory:'criminalProceedings',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Criminal charges',explanation:'Police reported an arrest and criminal charges.',evidence:[evidence]}:{area:'content',concern:'significant',status:'content observation',riskCategory:'styleOrEntertainment',evidenceBasis:'opinion or commentary',subjectRole:'creator implicated',caseStatus:'not applicable',topic:'Presentation style',explanation:'The creator uses exaggerated presentation.',evidence:[evidence]};
     return route.fulfill({json:{usage:{prompt_tokens:750,completion_tokens:140},choices:[{finish_reason:'stop',message:{content:JSON.stringify({identityAssessment:prompt.channel.title==='Common Name Creator'?'ambiguous':'clear',summary:'Public reputation search assessed.',findings:[finding]})}}]}});
   });
   await page.route('**/*influencers.club/**',route=>{other++;return route.abort();});
@@ -103,6 +103,11 @@ try{
   await page.getByLabel('YouTube channels',{exact:true}).fill('@SeriousCase');
   await page.getByRole('button',{name:'Run review',exact:true}).click();await page.getByText('1 of 1 ready',{exact:true}).waitFor();
   assert.equal(await page.locator('.review-summary-row').first().locator('.review-quick-status').innerText(),'High concern');
+  await page.getByLabel('YouTube channels',{exact:true}).fill('@YoungFans');
+  await page.getByRole('button',{name:'Run review',exact:true}).click();await page.getByText('1 of 1 ready',{exact:true}).waitFor();
+  assert.equal(await page.locator('.review-summary-row').first().locator('.review-quick-status').innerText(),'High concern');
+  const safeguardingReason=await page.locator('.review-summary-row').first().locator('.review-summary-reason').innerText();
+  assert(safeguardingReason.includes('predatory conduct'));assert(!safeguardingReason.includes('mentioned in discussions'));assert(!safeguardingReason.includes('minors'));
   await page.getByLabel('YouTube channels',{exact:true}).fill('@Namesake');
   await page.getByRole('button',{name:'Run review',exact:true}).click();await page.getByText('1 of 1 ready',{exact:true}).waitFor();
   assert.equal(await page.locator('.review-summary-row').first().locator('.review-quick-status').innerText(),'Needs review');
