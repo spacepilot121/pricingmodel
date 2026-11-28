@@ -39,7 +39,7 @@ assert(!JSON.stringify(report).includes('saved-gpt'));assert(!JSON.stringify(rep
 calls=[];const cached=await engine.runReview('@ExactCreator',blank,'test',[],keys,false);assert.equal(calls.length,0);assert.equal(cached.usage.openAiRequests,0);assert(cached.usage.cacheHits>0);
 calls=[];await engine.runReview('@ExactCreator',{...blank,audience:'Adults'},'test',[],keys,false);assert.equal(calls.length,1); // Criteria invalidate assessment cache, not public metadata.
 const source={id:'a',title:'Evidence',text:'A published allegation was subsequently denied by the creator.',url:'https://example.com/report',kind:'search snippet',publishedAt:'',retrievedAt:'',supplied:false};
-const finding={area:'reputation',concern:'significant',status:'allegation',topic:'Allegation',explanation:'Reported allegation, denied.',evidence:[{sourceId:'a',quote:'A published allegation was subsequently denied'}]};
+const finding={area:'reputation',concern:'significant',status:'allegation',riskCategory:'unclear',evidenceBasis:'unclear',subjectRole:'unrelated or unclear',caseStatus:'unclear',topic:'Allegation',explanation:'Reported allegation, denied.',evidence:[{sourceId:'a',quote:'A published allegation was subsequently denied'}]};
 assert.equal(engine.validateFindings([finding],[source])[0].concern,'review');
 assert.throws(()=>engine.validateFindings([{...finding,evidence:[{sourceId:'a',quote:'This sentence was invented entirely.'}]}],[source]));
 assert.throws(()=>engine.validateFindings([{...finding,evidence:[{sourceId:'missing',quote:source.text}]}],[source]));
@@ -62,7 +62,27 @@ assert.equal(summary.quickSummary(report).label,'Needs review');
 const cleanReport={...report,outcomes:{reputation:'No material concerns found',content:'No material concerns found',commercial:'No material concerns found'}};
 assert.equal(summary.quickSummary(cleanReport).label,'No concerns found');
 assert.equal(summary.quickSummary({...cleanReport,warnings:['Evidence validation incomplete: one source failed.']}).label,'Needs review');
-assert.equal(summary.quickSummary({...cleanReport,findings:[{...finding,concern:'significant'}]}).label,'High concern');
+assert.equal(summary.quickSummary({...cleanReport,findings:[{...finding,concern:'significant'}]}).label,'Needs review');
+// Synthetic examples exercise the policy, not claims about any real creator.
+const styleSource={...source,id:'style',kind:'article',text:'Ali A attracts jokes about clickbait titles, exaggerated thumbnails and reaction faces. The criticism is about his editing style.'};
+const styleFinding={...finding,area:'content',status:'content observation',riskCategory:'criminalProceedings',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Clickbait criticism',evidence:[{sourceId:'style',quote:styleSource.text}]};
+const styleResult=engine.validateFindings([styleFinding],[styleSource])[0];assert.equal(styleResult.concern,'context');assert.equal(styleResult.riskCategory,'styleOrEntertainment');
+const styleOutcomes=engine.outcomesFor([styleFinding],[styleSource],[]);assert(!Object.values(styleOutcomes).includes('Significant concern identified'));assert(!Object.values(styleOutcomes).includes('Review required'));
+assert.notEqual(summary.quickSummary({...cleanReport,findings:[styleFinding],sources:[styleSource]}).label,'High concern');
+const seriousSource={...source,id:'serious',kind:'article',text:'Police said the creator was arrested and charged with fraud. The criminal proceedings are ongoing.'};
+const seriousFinding={...finding,status:'reported finding',riskCategory:'criminalProceedings',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Criminal proceedings',evidence:[{sourceId:'serious',quote:seriousSource.text}]};
+assert.equal(engine.validateFindings([seriousFinding],[seriousSource])[0].concern,'significant');
+assert.equal(summary.quickSummary({...cleanReport,findings:[seriousFinding],sources:[seriousSource]}).label,'High concern');
+const allegationSource={...source,id:'sexual',kind:'article',text:'A named complainant has accused the creator of sexual misconduct. The creator denies the allegation; no conviction has been reported.'};
+const allegationFinding={...seriousFinding,status:'allegation',riskCategory:'sexualMisconduct',evidence:[{sourceId:'sexual',quote:allegationSource.text}]};
+assert.equal(engine.validateFindings([allegationFinding],[allegationSource])[0].concern,'significant');
+assert(summary.quickSummary({...cleanReport,findings:[allegationFinding],sources:[allegationSource]}).reason.startsWith('Serious allegation reported:'));
+assert.equal(engine.validateFindings([{...seriousFinding,subjectRole:'victim or witness'}],[seriousSource])[0].concern,'context');
+assert.equal(engine.validateFindings([{...seriousFinding,caseStatus:'resolved or exonerated'}],[seriousSource])[0].concern,'review');
+assert.equal(engine.validateFindings([seriousFinding],[{...seriousSource,kind:'search snippet'}])[0].concern,'review');
+assert.equal(engine.validateFindings([{...seriousFinding,evidenceBasis:'opinion or commentary'}],[seriousSource])[0].concern,'review');
+const legacy={...cleanReport,id:'old-style',criteriaVersion:undefined,findings:[styleFinding],sources:[styleSource],outcomes:{...cleanReport.outcomes,content:'Significant concern identified'}};
+engine.saveReport(legacy);const recalibrated=engine.loadReports().find(r=>r.id==='old-style');assert.equal(recalibrated.findings[0].concern,'context');assert(!Object.values(recalibrated.outcomes).includes('Significant concern identified'));
 const html=summary.buildReportHtml({...report,channel:{...report.channel,title:'<script>alert(1)</script>'},sources:[{...source,url:'javascript:alert(1)',title:'<img src=x onerror=alert(1)>'}]});
 assert(!html.includes('<script>'));assert(!html.includes('href="javascript:'));assert(html.includes('&lt;script&gt;'));assert(!html.includes('saved-gpt'));assert(html.includes('Source record'));
 let attempts=0;globalThis.fetch=async()=>{attempts++;return new Response(JSON.stringify({error:{message:'Quota exhausted'}}),{status:429});};

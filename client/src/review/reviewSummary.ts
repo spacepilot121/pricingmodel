@@ -1,10 +1,12 @@
 import {Review} from './reviewEngine';
+import {applySeverityPolicy} from './severityPolicy';
 export type QuickSummary={label:'No concerns found'|'Needs review'|'High concern';tone:'clear'|'attention'|'danger';reason:string};
 export function quickSummary(report:Review):QuickSummary{
-  const significant=report.findings.find(f=>f.concern==='significant');
-  if(significant||Object.values(report.outcomes).includes('Significant concern identified'))return {label:'High concern',tone:'danger',reason:(significant?.explanation||'A significant concern was identified in the reviewed evidence.').slice(0,220)};
+  const findings=report.findings.map(f=>applySeverityPolicy(f,report.sources));
+  const significant=findings.find(f=>f.concern==='significant');
+  if(significant)return {label:'High concern',tone:'danger',reason:((significant.status==='allegation'?'Serious allegation reported: ':'')+significant.explanation).slice(0,220)};
   if(['reputation','content','commercial'].some(area=>!Object.keys(report.outcomes).includes(area)))return {label:'Needs review',tone:'attention',reason:'The assessment is incomplete.'};
-  const concern=report.findings.find(f=>f.concern==='review');
+  const concern=findings.find(f=>f.concern==='review');
   if(concern||Object.values(report.outcomes).includes('Review required'))return {label:'Needs review',tone:'attention',reason:(concern?.explanation||'A finding needs a person to review the evidence.').slice(0,220)};
   const incomplete=Object.entries(report.outcomes).filter(([,value])=>value==='Insufficient evidence').map(([area])=>area==='reputation'?'public reputation':area==='content'?'content suitability':'commercial suitability');
   if(incomplete.length||report.warnings.some(w=>w.startsWith('Evidence validation incomplete:')))return {label:'Needs review',tone:'attention',reason:incomplete.length?'More evidence needed for '+incomplete.join(' and ')+'.':'Some evidence references could not be verified.'};

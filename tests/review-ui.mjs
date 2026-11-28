@@ -31,7 +31,7 @@ try{
     gpt++;const body=route.request().postDataJSON();assert.equal(body.max_completion_tokens,1800);
     const prompt=JSON.parse(body.messages[1].content);assert(prompt.sources.every(s=>Array.isArray(s.passages)));
     const evidence={sourceId:prompt.channel.title==='Invalid Reference Creator'?'missing-source':'video0',passageId:0};
-    const finding={area:'commercial',concern:'context',status:'content observation',topic:'Product content in sample',explanation:'A camera appears in the upload text. This does not establish sponsorship.',evidence:[evidence]};
+    const finding={area:'content',concern:'significant',status:'content observation',riskCategory:'styleOrEntertainment',evidenceBasis:'opinion or commentary',subjectRole:'creator implicated',caseStatus:'not applicable',topic:'Presentation style',explanation:'The creator uses exaggerated presentation.',evidence:[evidence]};
     return route.fulfill({json:{usage:{prompt_tokens:750,completion_tokens:140},choices:[{finish_reason:'stop',message:{content:JSON.stringify({summary:'A limited text sample was assessed.',findings:[finding]})}}]}});
   });
   await page.route('**/*influencers.club/**',route=>{other++;return route.abort();});
