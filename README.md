@@ -1,43 +1,40 @@
 # Precisify Influencer Calculator
 
-Campaign pricing and browser based YouTube creator evidence reviews.
+Campaign pricing and browser based public reputation checks at https://spacepilot121.github.io/pricingmodel/docs/ .
 
-## Use the app
+## Public reputation check
 
-Open https://spacepilot121.github.io/pricingmodel/docs/ . The Calculator and Settings use the same browser origin and existing storage. Saved data and keys are local to each PC and browser profile. This update does not move API keys, migrate pricing, change formulas or alter saved campaigns.
+The Brand Safety screen answers whether current public reporting reveals material controversies, serious allegations or misconduct connected to the exact creator. It does not assess video coverage, transcripts, campaign fit or commercial suitability.
 
-## Creator review
+Paste up to twenty YouTube channel URLs, handles or channel IDs. YouTube resolves identity with one channel list request. The app then runs three targeted Google searches in Quick mode or five in Standard mode, covering controversy, serious accusations, responses and outcomes. Channel title variants and handles are included to improve identity matching. Google Search is mandatory; the former optional checkbox is removed. Recent uploads are not collected.
 
-Brand Safety now opens a YouTube evidence review with separate reputation, content and commercial outcomes. Influencers Club and hosted relays are not used by this workflow. Old modules and stored analytical data remain available in the repository for compatibility, but are not called by the new screen.
+GPT assesses the supplied current search results in one bounded request. It must distinguish the right creator from namesakes, serious matters from ordinary criticism, and allegations from proven findings. It cannot substitute model memory for the web searches. Clickbait, thumbnails, reaction faces, entertainment style, memes and ordinary negative sentiment are context, not material reputation concerns. Findings reference numbered source passages; the app inserts the original text.
 
-Paste up to twenty channel URLs, handles or channel IDs, with optional campaign criteria. Duplicate references are removed. Creators are reviewed sequentially with individual results; quota or access failures pause the batch. Supporting article text is restricted to single creator reviews so it cannot be attributed to the wrong person. Testing mode samples five uploads and caps the single GPT call at 1,800 output tokens. Standard mode samples twenty uploads and caps output at 3,200 tokens. Source text is bounded to 11,000 or 34,000 characters before prompt metadata and schema overhead.
+The headline verdict depends only on public reputation:
 
-The app resolves channels and reads the uploads playlist directly. It does not use broad YouTube search or automatic retries. A fresh scan normally uses two YouTube list requests. Public metadata and identical assessments are cached for 24 hours. Changing campaign criteria invalidates the assessment cache. Force fresh review bypasses both caches. Actual GPT token usage and provider request counts are shown.
+* No concerns found: all targeted searches completed and the AI assessment found no supported material concern. Empty, benign or style commentary results can qualify. Missing articles, uploads or transcripts do not prevent this verdict.
+* Needs review: a material concern or a potentially adverse identity match needs review.
+* High concern: evidence supports a serious public reputation matter. Allegations remain explicitly labelled as allegations. Credible, clearly attributed search reporting can support this screen without an automatic full article fetch.
+* Check incomplete: search or evidence assessment did not complete reliably. This is a technical coverage state, not a negative judgement about the creator.
 
-Google public search is optional and uses existing saved credentials. Google has announced Custom Search closure on 1 January 2027. Without it, add source evidence manually; uploads alone do not establish reputation coverage. No replacement search provider or new service key is required to run metadata and supplied evidence reviews.
+The screen never guarantees universal safety or hard codes a creator as safe. Failed searches cannot produce a green verdict. Historical assessments without a completed reputation search record require a fresh check. A new criteria version and cache key keep old video coverage decisions out of current results.
 
-Source evidence can include article text, creator responses and transcripts. The Read accessible article button fetches only sites permitting direct browser access. Blocked sites, redirects, large pages and unreadable sources require pasted relevant text. No public proxy is used. The YouTube API does not supply arbitrary creator transcripts using only an API key. Audio, visuals, comments and unexamined historical content need human review.
+The quick results show creator, verdict, short reason, Download report and View details. The deep dive is closed by default. Reports contain source excerpts, links, search queries, completed query counts, findings, limitations and a separate human decision. Download report creates a readable printable HTML file; JSON data remains available inside the details. Neither includes API credentials.
 
-GPT selects numbered passages from supplied evidence. Quotations are inserted locally from the original text, avoiding failures caused by a model retyping punctuation. References to nonexistent passages are excluded and the result is marked incomplete; this cannot produce a clean outcome. Allegations or snippets alone cannot establish a significant reputational finding. Results record source type, dates, excerpts, limitations, coverage and the channel ID. Human decisions remain separate from automated outcomes. Download reports for durable retention; they exclude credentials.
+## Usage controls
 
-Compact GPT, YouTube and Google Search connection indicators are green only after successful provider responses. Initial checks use a free model access request, one YouTube list request and, when configured, one Google search request. Check results are reused for ten minutes within the page session. These checks are separate from the per review usage counts. Missing or failed connections are indicated; the page does not show setup explanations above the workflow. Desktop and mobile layouts are checked in real Chrome with test data.
+Quick mode uses up to five results per query, bounded source text and a GPT response capped at 1,800 tokens. Standard uses up to eight results per query and a 3,200 token cap. No automatic retries or broad YouTube search are used. Repeated identical assessments and public search data are reused for 24 hours; Force fresh review bypasses caches. Google query counts and GPT token usage are shown. Provider account access and arbitrary site CORS are separate from automated test results.
 
-## Serious misconduct criteria
+Connection indicators become green after successful provider responses. Initial checks use model access without generation tokens, one YouTube list request and one Google query. Connection check results are reused for ten minutes within the page session and are separate from scan usage counts.
 
-High concern requires a supported serious category, evidence describing that conduct, a substantive article or relevant direct statement, a credible evidence basis and the creator being implicated. Categories cover criminal proceedings, sexual misconduct, harm to minors, violence or abuse, serious hate or extremism, and fraud or exploitation. Credible serious allegations remain explicitly labelled as allegations; guilt is never inferred from an accusation. Victims and witnesses are not treated as offenders, and resolved or exonerated matters do not automatically receive High concern.
+## Settings and stored data
 
-Clickbait, thumbnails, reaction faces, editing style, ordinary commentary and negative sentiment alone are non material context. Campaign fit issues may need review but cannot become High concern by themselves. The criteria are enforced in code as well as the model prompt, and in both detailed and headline outcomes. Earlier assessments are recalibrated for display without new paid requests; a new criteria version prevents reuse of old assessment results on a fresh scan. This does not certify any named creator as universally safe.
+Existing saved keys are loaded through the unchanged client/src/api/apiKeyStorage.ts module. The YouTube key is used for channel identity, Google Search key and CX for public search, and OpenAI key/model for assessment. If the YouTube field is empty, the existing Google key is tried for identity, provided YouTube Data API is enabled. Keys remain local to each PC/browser and do not sync automatically. Influencers Club and hosted relays are not used.
 
-## Settings and saved API keys
+Google has announced Custom Search closure on 1 January 2027; the search provider will need replacing before then. Without a working public search provider, this workflow returns no reputation verdict rather than relying on static model knowledge.
 
-Settings reads and saves through the unchanged client/src/api/apiKeyStorage.ts module. Existing individual keys and the legacy settings object remain supported. The saved YouTube key is used first; the existing Google key is a fallback if YouTube is enabled for it. OpenAI reuses the saved key and model choice. Saving no longer requires unrelated Google or Influencers Club tests to pass. Provider restrictions, revoked keys or retired models still require action in the provider account or Settings.
+Campaign pricing formulas, storage keys and saved formats are unchanged. Pricing backup and restore are in Settings, using the existing JSON format. Restore retains current campaigns, imports conflicting versions as separate copies and excludes API keys.
 
-## Pricing backups
+## Development and checks
 
-Download pricing backup and Restore pricing backup are in Settings. Campaigns, templates and active pricing use the existing backup JSON format, excluding API keys. Restore validates all entries, retains existing campaigns, imports conflicting versions as separate copies, requests a download of current pricing and rolls back failed writes. Validation accepts current campaignLines data and older deliverables data. The calculator no longer displays the backup controls.
-
-## Development
-
-In client, npm ci installs the locked dependencies. Run npm run dev or npm run build. From the repository root, node tests/run-tests.mjs runs the mocked provider, evidence validation, cache, quota failure, saved key, pricing preservation and restore checks. The validation workflow also checks TypeScript and client/server builds. On the review branch it commits the built docs application for GitHub Pages.
-
-Live account access and visual browser verification are separate from mocked tests. Automated results are evidence screening aids for human review, not a complete creator audit.
+Run npm ci in client, then npm run dev or npm run build. From the repository root, node tests/run-tests.mjs checks saved key reuse, pricing preservation, search completion, benign/empty results, serious allegations, namesakes, quotation validation, caching and provider failure behaviour. GitHub also runs TypeScript checks, client/server builds and Chrome tests with isolated storage and mocked APIs. The review branch commits the built docs application for Pages.
