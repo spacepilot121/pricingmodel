@@ -10,6 +10,8 @@ Paste up to twenty YouTube channel URLs, handles or channel IDs. YouTube resolve
 
 GPT assesses the supplied current search results in one bounded request. It must distinguish the right creator from namesakes, serious matters from ordinary criticism, and allegations from proven findings. It cannot substitute model memory for the web searches. Clickbait, thumbnails, reaction faces, entertainment style, memes and ordinary negative sentiment are context, not material reputation concerns. Findings reference numbered source passages; the app inserts the original text.
 
+Credible, clearly attributed allegations or admissions of predatory conduct, grooming, sexual misconduct or inappropriate contact involving minors or younger fans escalate to High concern even when the model initially chooses the softer review label. The default search includes safeguarding terms. Lack of an arrest or conviction, an apology, a denial or an old story does not by itself establish exoneration. Bare mentions in a discussion/list, opinions and ambiguous identities are not sufficient. Claims remain allegations where unproven, and younger fans are not described as minors unless the cited text supports that age distinction. The criteria version is increased so old severity decisions are not reused on a fresh scan.
+
 The headline verdict depends only on public reputation:
 
 * No concerns found: all targeted searches completed and the AI assessment found no supported material concern. Empty, benign or style commentary results can qualify. Missing articles, uploads or transcripts do not prevent this verdict.
