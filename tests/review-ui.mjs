@@ -81,7 +81,7 @@ try{
   await page.getByRole('button',{name:'View details',exact:true}).first().click();
   await page.getByRole('heading',{name:'Browser Test Creator',exact:true}).waitFor();
   assert.equal(yt,2);assert.equal(searches,6);assert.equal(gpt,2);assert.equal(health,3);assert.equal(other,0);
-  assert.equal(await page.locator('.review-citation blockquote').innerText(),'Camera review I tested a camera outdoors.');
+  assert.equal(await page.locator('.review-citation blockquote').innerText(),'Entertainment commentary Clickbait thumbnails and reaction faces are entertainment style, not serious misconduct.');
   assert.equal(await page.getByText('Content suitability',{exact:true}).count(),0);assert.equal(await page.getByText('Commercial suitability',{exact:true}).count(),0);
   await page.getByRole('button',{name:'Run review',exact:true}).click();
   await page.getByText('2 of 3 ready',{exact:true}).waitFor();
