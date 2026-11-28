@@ -1,6 +1,6 @@
 import type {Finding,Source} from './reviewEngine';
-export const CRITERIA_VERSION=3;
-export const RISK_CATEGORIES=['criminalProceedings','sexualMisconduct','harmToMinors','violenceOrAbuse','hateOrExtremism','fraudOrExploitation','campaignFit','styleOrEntertainment','unclear'] as const;
+export const CRITERIA_VERSION=4;
+export const RISK_CATEGORIES=['criminalProceedings','sexualMisconduct','harmToMinors','violenceOrAbuse','hateOrExtremism','fraudOrExploitation','seriousPublicControversy','campaignFit','styleOrEntertainment','unclear'] as const;
 export const EVIDENCE_BASES=['official record','credible reporting','direct statement','opinion or commentary','unclear'] as const;
 export const SUBJECT_ROLES=['creator implicated','victim or witness','unrelated or unclear'] as const;
 export const CASE_STATUSES=['current or unresolved','resolved or exonerated','not applicable','unclear'] as const;
@@ -22,7 +22,7 @@ export function applySeverityPolicy(f:Finding,sources:Source[]):Finding{
   if(f.subjectRole==='victim or witness')return {...f,concern:'context'};
   if(f.concern!=='significant')return f;
   const category=f.riskCategory||'unclear';
-  const substantive=f.evidence.some(e=>{const s=sources.find(x=>x.id===e.sourceId);return s && (s.kind==='article'||(s.kind==='transcript'&&f.evidenceBasis==='direct statement'));});
+  const substantive=f.evidence.some(e=>{const s=sources.find(x=>x.id===e.sourceId);return s && (s.kind==='article'||(s.kind==='search snippet'&&['credible reporting','official record'].includes(f.evidenceBasis||''))||(s.kind==='transcript'&&f.evidenceBasis==='direct statement'));});
   const credible=['official record','credible reporting','direct statement'].includes(f.evidenceBasis||'');
   const allowed=category in signals && signals[category].test(cited) && substantive && credible && f.subjectRole==='creator implicated' && f.caseStatus!=='resolved or exonerated' && f.status!=='response';
   return allowed?{...f,area:'reputation'}:{...f,concern:'review'};

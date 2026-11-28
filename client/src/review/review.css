@@ -95,6 +95,7 @@
 .review-report-header p{color:var(--rv-muted);font-size:11px;margin-top:5px}
 .review-report-summary{color:#c0cce0;max-width:860px;line-height:1.8}
 .review-outcomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.review-outcomes.reputation-only{grid-template-columns:1fr}
 .review-outcome{padding:20px;border:1px solid var(--rv-border);border-top:2px solid #6f819d;border-radius:12px;background:var(--rv-bg);display:flex;flex-direction:column;gap:12px}
 .review-outcome>span{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#acbad1}
 .review-outcome strong{font-size:16px;font-weight:600;line-height:1.4}
