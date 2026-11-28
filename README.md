@@ -22,6 +22,12 @@ GPT selects numbered passages from supplied evidence. Quotations are inserted lo
 
 Compact GPT, YouTube and Google Search connection indicators are green only after successful provider responses. Initial checks use a free model access request, one YouTube list request and, when configured, one Google search request. Check results are reused for ten minutes within the page session. These checks are separate from the per review usage counts. Missing or failed connections are indicated; the page does not show setup explanations above the workflow. Desktop and mobile layouts are checked in real Chrome with test data.
 
+## Serious misconduct criteria
+
+High concern requires a supported serious category, evidence describing that conduct, a substantive article or relevant direct statement, a credible evidence basis and the creator being implicated. Categories cover criminal proceedings, sexual misconduct, harm to minors, violence or abuse, serious hate or extremism, and fraud or exploitation. Credible serious allegations remain explicitly labelled as allegations; guilt is never inferred from an accusation. Victims and witnesses are not treated as offenders, and resolved or exonerated matters do not automatically receive High concern.
+
+Clickbait, thumbnails, reaction faces, editing style, ordinary commentary and negative sentiment alone are non material context. Campaign fit issues may need review but cannot become High concern by themselves. The criteria are enforced in code as well as the model prompt, and in both detailed and headline outcomes. Earlier assessments are recalibrated for display without new paid requests; a new criteria version prevents reuse of old assessment results on a fresh scan. This does not certify any named creator as universally safe.
+
 ## Settings and saved API keys
 
 Settings reads and saves through the unchanged client/src/api/apiKeyStorage.ts module. Existing individual keys and the legacy settings object remain supported. The saved YouTube key is used first; the existing Google key is a fallback if YouTube is enabled for it. OpenAI reuses the saved key and model choice. Saving no longer requires unrelated Google or Influencers Club tests to pass. Provider restrictions, revoked keys or retired models still require action in the provider account or Settings.
