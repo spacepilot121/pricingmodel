@@ -164,7 +164,9 @@ export function materialReputationFindings(findings:Finding[],sources:Source[]):
 }
 export function reputationOutcome(findings:Finding[],sources:Source[],search:ReputationSearch|undefined,warnings:string[]):Outcome{
   const material=materialReputationFindings(findings,sources);
-  if(search?.identity==='clear'&&material.some(f=>f.concern==='significant'))return 'Significant concern identified';
+  // Significant findings already require credible evidence implicating this creator.
+  // A separate, aggregate identity warning must not downgrade that established risk.
+  if(material.some(f=>f.concern==='significant'))return 'Significant concern identified';
   if(material.length||search?.identity==='ambiguous')return 'Review required';
   if(!search||search.completed<search.required||search.identity!=='clear'||warnings.some(w=>w.startsWith('Evidence validation incomplete:')||w.startsWith('Unassessed search results:')))return 'Insufficient evidence';
   return 'No material concerns found';
@@ -198,6 +200,7 @@ export async function runReview(input:string,brief:Brief,mode:Mode,manual:Source
   let data:any;try{data=JSON.parse(choice.message.content);}catch{throw Error('The reputation assessment could not be read. No verdict was produced.');}
   if(!['clear','ambiguous'].includes(data.identityAssessment))throw Error('The reputation identity assessment was incomplete. No verdict was produced.');
   search.identity=data.identityAssessment;
+  if(search.identity==='ambiguous')warnings.push('Identity check required: some potentially adverse search results could not be confidently linked to this creator. Findings attributed to the creator retain their assessed severity.');
   const {findings,rejected}=resolvePassageFindings(data.findings,sources);
   if(rejected)warnings.push('Evidence validation incomplete: '+rejected+' unsupported findings were excluded.');
   const material=materialReputationFindings(findings,sources);

@@ -92,6 +92,18 @@ assert.equal(engine.validateFindings([{...seriousFinding,evidenceBasis:'opinion 
 const youthSource={...source,id:'youth',text:'The creator has faced allegations of predatory behaviour towards young fans.',kind:'search snippet'};
 const youthFinding={...finding,concern:'review',riskCategory:'seriousPublicControversy',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Conduct towards fans',evidence:[{sourceId:'youth',quote:youthSource.text}]};
 const youthResult=engine.validateFindings([youthFinding],[youthSource])[0];assert.equal(youthResult.concern,'significant');assert.equal(youthResult.status,'allegation');assert(!youthResult.explanation.includes('minors'));
+// An aggregate identity warning must not override a credible, attributed serious finding.
+const groomingSource={...youthSource,text:'The creator has faced reported allegations of grooming involving minors.'};
+const groomingFinding={...youthFinding,evidence:[{sourceId:'youth',quote:groomingSource.text}]};
+const groomingReport={...cleanReport,criteriaVersion:5,search:{...report.search,identity:'ambiguous'},findings:[groomingFinding],sources:[groomingSource]};
+const groomingSummary=summary.quickSummary(groomingReport);
+assert.equal(groomingSummary.label,'High concern');assert(groomingSummary.reason.includes('Reported allegations of grooming involving minors'));assert(groomingSummary.reason.includes('identity check'));
+assert.equal(engine.reputationOutcome(groomingReport.findings,groomingReport.sources,groomingReport.search,[]),'Significant concern identified');
+assert.equal(summary.quickSummary({...groomingReport,findings:[{...groomingFinding,subjectRole:'unrelated or unclear'}]}).label,'Needs review');
+engine.saveReport({...groomingReport,id:'old-grooming'});
+const migratedGrooming=engine.loadReports().find(r=>r.id==='old-grooming');
+assert.equal(migratedGrooming.outcomes.reputation,'Significant concern identified');assert.equal(summary.quickSummary(migratedGrooming).label,'High concern');
+assert(summary.buildReportHtml(groomingReport).includes('High concern'));
 assert.equal(summary.quickSummary({...cleanReport,findings:[youthFinding],sources:[youthSource]}).label,'High concern');
 assert.equal(engine.validateFindings([{...youthFinding,evidenceBasis:'opinion or commentary'}],[youthSource])[0].concern,'review');
 assert.equal(engine.validateFindings([{...youthFinding,subjectRole:'victim or witness'}],[youthSource])[0].concern,'context');
