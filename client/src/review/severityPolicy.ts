@@ -1,5 +1,5 @@
 import type {Finding,Source} from './reviewEngine';
-export const CRITERIA_VERSION=5;
+export const CRITERIA_VERSION=6;
 export const RISK_CATEGORIES=['criminalProceedings','sexualMisconduct','harmToMinors','violenceOrAbuse','hateOrExtremism','fraudOrExploitation','seriousPublicControversy','campaignFit','styleOrEntertainment','unclear'] as const;
 export const EVIDENCE_BASES=['official record','credible reporting','direct statement','opinion or commentary','unclear'] as const;
 export const SUBJECT_ROLES=['creator implicated','victim or witness','unrelated or unclear'] as const;

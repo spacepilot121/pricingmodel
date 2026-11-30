@@ -42,7 +42,7 @@ try{
     const evidence={sourceId:prompt.channel.title==='Invalid Reference Creator'?'missing-source':'search0',passageId:0};
     const serious=prompt.channel.title==='Serious Test Creator';const youth=prompt.channel.title==='Young Fan Test Creator';
     const finding=youth?{area:'reputation',concern:'review',status:'allegation',riskCategory:'seriousPublicControversy',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Conduct towards younger fans',explanation:'The creator has been mentioned in discussions about predatory influencers and allegations concerning young fans.',evidence:[evidence]}:serious?{area:'reputation',concern:'significant',status:'reported finding',riskCategory:'criminalProceedings',evidenceBasis:'credible reporting',subjectRole:'creator implicated',caseStatus:'current or unresolved',topic:'Criminal charges',explanation:'Police reported an arrest and criminal charges.',evidence:[evidence]}:{area:'content',concern:'significant',status:'content observation',riskCategory:'styleOrEntertainment',evidenceBasis:'opinion or commentary',subjectRole:'creator implicated',caseStatus:'not applicable',topic:'Presentation style',explanation:'The creator uses exaggerated presentation.',evidence:[evidence]};
-    return route.fulfill({json:{usage:{prompt_tokens:750,completion_tokens:140},choices:[{finish_reason:'stop',message:{content:JSON.stringify({identityAssessment:prompt.channel.title==='Common Name Creator'?'ambiguous':'clear',summary:'Public reputation search assessed.',findings:[finding]})}}]}});
+    return route.fulfill({json:{usage:{prompt_tokens:750,completion_tokens:140},choices:[{finish_reason:'stop',message:{content:JSON.stringify({identityAssessment:(prompt.channel.title==='Common Name Creator'||youth)?'ambiguous':'clear',summary:'Public reputation search assessed.',findings:[finding]})}}]}});
   });
   await page.route('**/*influencers.club/**',route=>{other++;return route.abort();});
   const base='http://127.0.0.1:4173/pricingmodel/docs/';
@@ -107,7 +107,7 @@ try{
   await page.getByRole('button',{name:'Run review',exact:true}).click();await page.getByText('1 of 1 ready',{exact:true}).waitFor();
   assert.equal(await page.locator('.review-summary-row').first().locator('.review-quick-status').innerText(),'High concern');
   const safeguardingReason=await page.locator('.review-summary-row').first().locator('.review-summary-reason').innerText();
-  assert(safeguardingReason.includes('predatory conduct'));assert(!safeguardingReason.includes('mentioned in discussions'));assert(!safeguardingReason.includes('minors'));
+  assert(safeguardingReason.includes('identity check'));assert(safeguardingReason.includes('predatory conduct'));assert(!safeguardingReason.includes('mentioned in discussions'));assert(!safeguardingReason.includes('minors'));
   await page.getByLabel('YouTube channels',{exact:true}).fill('@Namesake');
   await page.getByRole('button',{name:'Run review',exact:true}).click();await page.getByText('1 of 1 ready',{exact:true}).waitFor();
   assert.equal(await page.locator('.review-summary-row').first().locator('.review-quick-status').innerText(),'Needs review');

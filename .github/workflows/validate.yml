@@ -2,7 +2,7 @@ name: Validate pricing and brand safety
 on:
   pull_request:
   push:
-    branches: [codex/brand-safety-reliability, codex/browser-creator-review, codex/review-layout-batch, codex/creator-summary, codex/serious-risk-criteria, codex/public-reputation, codex/safeguarding-risk]
+    branches: [codex/brand-safety-reliability, codex/browser-creator-review, codex/review-layout-batch, codex/creator-summary, codex/serious-risk-criteria, codex/public-reputation, codex/safeguarding-risk, codex/consistent-risk-status]
     paths: ['client/**', 'server/src/**', 'relay/**', 'tests/**', '.github/workflows/validate.yml']
 permissions:
   contents: write
