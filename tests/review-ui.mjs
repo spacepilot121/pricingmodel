@@ -36,8 +36,10 @@ try{
   });
   await page.route('https://api.openai.com/**',route=>{
     if(route.request().headers().authorization!=='Bearer test-gpt-key')return route.fulfill({status:401,json:{error:{message:'Invalid API key'}}});
-    if(route.request().method()==='GET'){health++;return route.fulfill({json:{id:'gpt-4o-mini'}});}
-    gpt++;const body=route.request().postDataJSON();assert.equal(body.max_completion_tokens,1800);
+    if(route.request().method()==='GET'){assert(route.request().url().endsWith('/models/gpt-6-luna'));health++;return route.fulfill({json:{id:'gpt-6-luna'}});}
+    const body=route.request().postDataJSON();assert.equal(body.model,'gpt-6-luna');assert.equal(body.reasoning_effort,'none');
+    if(body.max_completion_tokens===64)return route.fulfill({json:{choices:[{finish_reason:'stop',message:{content:'OK'}}]}});
+    gpt++;assert.equal(body.max_completion_tokens,1800);
     const prompt=JSON.parse(body.messages[1].content);assert(prompt.sources.every(s=>Array.isArray(s.passages)));assert.equal(prompt.searches.completed,3);assert(!prompt.sources.some(s=>s.kind==='video metadata'));
     const evidence={sourceId:prompt.channel.title==='Invalid Reference Creator'?'missing-source':'search0',passageId:0};
     const serious=prompt.channel.title==='Serious Test Creator';const youth=prompt.channel.title==='Young Fan Test Creator';
@@ -50,6 +52,7 @@ try{
   await page.getByRole('button',{name:'Download pricing backup',exact:true}).waitFor();
   assert.equal(await page.getByLabel('YouTube API key',{exact:true}).inputValue(),'test-youtube-key');
   assert.equal(await page.getByLabel('OpenAI API key',{exact:true}).inputValue(),'test-gpt-key');
+  assert.equal(await page.getByLabel('Model (optional)',{exact:true}).inputValue(),'gpt-6-luna');
   await page.getByRole('button',{name:'Save settings',exact:true}).click();
   await page.getByRole('link',{name:'Calculator',exact:true}).click();
   const frame=page.frameLocator('iframe');await frame.locator('#campaign-app').waitFor();await frame.getByText('Pricing backups',{exact:true}).waitFor({state:'hidden'});
@@ -121,6 +124,8 @@ try{
   await page.getByRole('link',{name:'Settings',exact:true}).first().click();
   await page.getByRole('button',{name:'Download pricing backup',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Download pricing backup',exact:true}).count(),1);
+  await page.getByRole('button',{name:'Test YouTube and OpenAI',exact:true}).click();
+  await page.getByText(/OpenAI connection succeeded/).waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('brandSafety_openAiKey')),'test-gpt-key');
   assert.deepEqual(errors,[]);
   console.log('PASS Built UI: layout, mobile overflow, live connection states, pasted batches, deterministic citations, partial evidence, caching and sign off');
