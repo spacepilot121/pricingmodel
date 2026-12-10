@@ -61,18 +61,6 @@
       font-size: 0.85rem;
     }
 
-    @media (max-width: 1200px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-
-      aside {
-        position: static;
-        top: auto;
-        height: auto;
-      }
-    }
-
     section {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -742,10 +730,6 @@
 
     .paid-media-plan { grid-column: 1 / -1; }
     .paid-media-note { margin: 0.35rem 0 0.7rem; color: var(--muted); font-size: 0.88rem; }
-    .paid-media-plan .table-wrapper { overflow-x: auto; }
-    .paid-media-table { min-width: 640px; }
-    .paid-media-table input { width: 100%; min-width: 78px; max-width: 140px; }
-    .paid-media-table output { white-space: nowrap; }
     .paid-media-totals { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
 
     .input-group {
@@ -1139,6 +1123,74 @@
       color: var(--muted);
       font-size: 0.75rem;
     }
+
+    /* The form can shrink independently of the sticky estimate column. */
+    main { grid-template-columns: minmax(0, 1fr) clamp(260px, 25vw, 340px); align-items: start; }
+    main > *, main > div > section, .section-pair > section,
+    .details-field, .details-checkbox, .chart-card, .summary-card { min-width: 0; }
+    .details-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+    .section-pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); }
+    .field-note { white-space: normal; }
+    .summary-item span { min-width: 0; overflow-wrap: anywhere; }
+    .layout-panel { container-type: inline-size; }
+    .fit-table { width: 100%; table-layout: fixed; min-width: 0; }
+    .fit-table th, .fit-table td { overflow-wrap: anywhere; }
+    .fit-table input, .fit-table select { min-width: 0; max-width: 100%; }
+    .fit-table tbody th { text-align: left; }
+    .paid-media-plan .table-wrapper, .insight-table-card { overflow: visible; }
+    .paid-media-table input { max-width: 140px; }
+    .paid-media-table th, .paid-media-table td { padding-inline: 0.35rem; }
+    .paid-media-table thead th:first-child { width: 23%; }
+    .paid-media-table output { font-variant-numeric: tabular-nums; }
+    .deliverables-table th:nth-child(2) { width: 13%; }
+    .deliverables-table th:nth-child(6) { width: 6%; }
+    .deliverables-table th:last-child { width: 12%; }
+    .cell-caption { display: none; }
+
+    @media (max-width: 799px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+      main aside { position: static; height: auto; }
+      .summary-card { overflow: visible; }
+    }
+
+    /* Reflow tables into labelled rows rather than ask users to pan. */
+    @container (max-width: 775px) {
+      .deliverables-table { --columns: 4; }
+    }
+    @container (max-width: 590px) {
+      .fit-table.insight-table { --columns: 2; }
+      .deliverables-table { --columns: 3; }
+    }
+    @container (max-width: 455px) {
+      .paid-media-table { --columns: 3; }
+      .deliverables-table { --columns: 2; }
+    }
+
+    @container (max-width: 775px) {
+      .deliverables-table,
+      .deliverables-table tbody { display: block; }
+      .deliverables-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .deliverables-table tr { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 0.45rem 0.6rem; padding: 0.65rem; border: 1px solid var(--border); border-radius: 10px; margin-top: 0.6rem; }
+      .deliverables-table td { padding: 0; border: 0; }
+      .deliverables-table .line-actions { justify-content: start; }
+      .deliverables-table .cell-caption { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 0.15rem; }
+    }
+    @container (max-width: 590px) {
+      .fit-table.insight-table, .insight-table tbody { display: block; }
+      .insight-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .insight-table tr { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 0.5rem; }
+      .insight-table tbody td { padding: 0; border: 0; }
+      .insight-table tbody td:last-child { grid-column: 1 / -1; }
+      .insight-table .cell-caption { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 0.15rem; }
+    }
+    @container (max-width: 455px) {
+      .paid-media-table, .paid-media-table tbody { display: block; }
+      .paid-media-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .paid-media-table tr { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 0.45rem 0.6rem; padding: 0.65rem; border: 1px solid var(--border); border-radius: 10px; margin-top: 0.6rem; }
+      .paid-media-table tbody th { grid-column: 1 / -1; padding: 0; }
+      .paid-media-table tbody td { padding: 0; border: 0; }
+      .paid-media-table .cell-caption { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 0.15rem; }
+    }
   </style>
 </head>
 <body>
@@ -1230,10 +1282,10 @@
         </div>
       </section>
 
-      <section>
+      <section class="layout-panel">
         <h2>Build the Campaign</h2>
         <div class="table-wrapper">
-          <table>
+          <table class="fit-table deliverables-table" role="table" aria-label="Campaign deliverables">
             <thead>
               <tr>
                 <th>Platform</th>
@@ -1261,14 +1313,14 @@
       </section>
 
       <div class="section-pair">
-        <section class="paid-media-plan">
+        <section class="paid-media-plan layout-panel">
           <h2>Paid Media</h2>
           <p class="paid-media-note" id="paid-media-help">
             Enter the budget and client rate for each placement you want to use (including margin).
             Short-form CPM forecasts one play-start view per impression by default. Adjust the assumed view rate if needed. YouTube integration CPV forecasts separately priced views. These are estimates, not unique reach or guaranteed watch time.
           </p>
           <div class="table-wrapper">
-            <table class="paid-media-table" aria-label="Paid media plan" aria-describedby="paid-media-help">
+            <table class="fit-table paid-media-table" role="table" aria-label="Paid media plan" aria-describedby="paid-media-help">
               <thead><tr><th scope="col">Placement</th><th scope="col">Budget ($)</th><th scope="col">Client rate ($)</th><th scope="col">View rate (%)</th><th scope="col">Est. impressions</th><th scope="col">Est. views</th></tr></thead>
               <tbody id="paid-media-lines"></tbody>
             </table>
@@ -1373,9 +1425,9 @@
             </div>
           </div>
         </div>
-        <div class="insight-table-card">
+        <div class="insight-table-card layout-panel">
           <h3>Copy Snapshot</h3>
-          <table class="insight-table" aria-label="Campaign copy snapshot">
+          <table class="fit-table insight-table" role="table" aria-label="Campaign copy snapshot">
             <thead>
               <tr>
                 <th scope="col">Client Budget</th>
@@ -1390,14 +1442,15 @@
             </thead>
             <tbody>
               <tr>
-                <td id="insight-client-budget">$0</td>
-                <td id="insight-creator-summary">—</td>
-                <td id="insight-deliverable-summary">—</td>
-                <td id="insight-views">0</td>
-                <td id="insight-cpv">$0.000</td>
-                <td id="insight-complete-cpv">Set target budget</td>
-                <td id="insight-usage">Standard usage</td>
+                <td><span class="cell-caption" aria-hidden="true">Client budget</span><span id="insight-client-budget">$0</span></td>
+                <td><span class="cell-caption" aria-hidden="true">Est. creators &amp; sizes</span><span id="insight-creator-summary">—</span></td>
+                <td><span class="cell-caption" aria-hidden="true">Estimated deliverables</span><span id="insight-deliverable-summary">—</span></td>
+                <td><span class="cell-caption" aria-hidden="true">Guaranteed views</span><span id="insight-views">0</span></td>
+                <td><span class="cell-caption" aria-hidden="true">Combined CPV</span><span id="insight-cpv">$0.000</span></td>
+                <td><span class="cell-caption" aria-hidden="true">Complete CPV</span><span id="insight-complete-cpv">Set target budget</span></td>
+                <td><span class="cell-caption" aria-hidden="true">Usage</span><span id="insight-usage">Standard usage</span></td>
                 <td>
+                  <span class="cell-caption" aria-hidden="true">Notes</span>
                   <div
                     id="insight-notes"
                     class="insight-notes-field"
@@ -2897,6 +2950,16 @@
       travelBlock.style.display = state.details.travelNeeded ? 'grid' : 'none';
     }
 
+    function addCellCaption(cell, label) {
+      const caption = document.createElement('span');
+      caption.className = 'cell-caption';
+      caption.setAttribute('aria-hidden', 'true');
+      caption.textContent = label;
+      const control = cell.querySelector('input, select');
+      if (control && !control.hasAttribute('aria-label')) control.setAttribute('aria-label', label);
+      cell.prepend(caption);
+    }
+
     function renderCampaign() {
       const tbody = document.getElementById('campaign-body');
       tbody.innerHTML = '';
@@ -3143,6 +3206,18 @@
 
         actionsTd.appendChild(actionsWrapper);
         tr.appendChild(actionsTd);
+        const captions = ['Platform', 'Deliverable', 'Creator Vertical', 'Creator Language', 'Creator Size',
+          'Whitelist', 'No. Creators', 'No. Content Each', 'Views per Piece', 'COGs CPV ($)',
+          'Client CPV ($)', 'Total COGs', 'Actions'];
+        Array.from(tr.cells).forEach((cell, index) => {
+          if (index === 11) {
+            const total = document.createElement('span');
+            total.className = 'deliverable-line-total';
+            total.textContent = cell.textContent;
+            cell.replaceChildren(total);
+          }
+          addCellCaption(cell, captions[index]);
+        });
 
         tbody.appendChild(tr);
       });
@@ -3235,6 +3310,7 @@
             input.value = field === 'viewRate' ? row[field] : row[field] || '';
             cell.append(input);
           }
+          addCellCaption(cell, field === 'budget' ? 'Budget ($)' : field === 'rate' ? 'Client rate ($)' : 'View rate (%)');
           tr.append(cell);
         }
         for (const field of ['impressions', 'views']) {
@@ -3242,6 +3318,7 @@
           const output = document.createElement('output');
           output.id = `paid-${row.id}-${field}`;
           cell.append(output);
+          addCellCaption(cell, field === 'impressions' ? 'Est. impressions' : 'Est. views');
           tr.append(cell);
         }
         return tr;
@@ -4247,7 +4324,7 @@
                 : line.unitRate || 0;
           clientCpvDisplay.textContent = formatCpv(cpvValue);
         }
-        const totalCell = row.children?.[11];
+        const totalCell = row.querySelector('.deliverable-line-total');
         if (totalCell) {
           const totalCogs = Number.isFinite(line.cogsTotal) ? line.cogsTotal : line.total;
           totalCell.textContent = formatCurrency(totalCogs || 0);

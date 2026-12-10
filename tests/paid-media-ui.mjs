@@ -72,11 +72,32 @@ try {
   await frame.locator('.campaign-card').filter({ hasText: 'Mixed placement regression' }).getByRole('button', { name: 'Edit', exact: true }).click();
   await frame.getByRole('table', { name: 'Paid media plan' }).waitFor();
   assert.equal(await read('#paid-total-views'), '145000');
-  await page.setViewportSize({ width: 390, height: 900 });
-  const table = frame.getByRole('table', { name: 'Paid media plan' });
-  assert.equal(await table.evaluate(el => getComputedStyle(el.parentElement).overflowX), 'auto');
+  for (const width of [1920, 1440, 1366, 1024, 800, 600, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = await frame.locator('main').evaluate(main => {
+      const form = main.firstElementChild.getBoundingClientRect();
+      const aside = main.querySelector('aside').getBoundingClientRect();
+      const available = document.documentElement.clientWidth;
+      return {
+        available, page: document.documentElement.scrollWidth,
+        asideRight: aside.right, asideLeft: aside.left, formRight: form.right,
+        panels: [...main.querySelectorAll('.layout-panel, .fit-table')].map(el => ({
+          name: el.getAttribute('aria-label') || el.className,
+          width: el.clientWidth, content: el.scrollWidth,
+        })),
+      };
+    });
+    assert.ok(bounds.page <= bounds.available + 1, `iframe overflow at ${width}: ${JSON.stringify(bounds)}`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `outer page overflow at ${width}`);
+    assert.ok(bounds.asideRight <= bounds.available + 1, `summary out of view at ${width}`);
+    if (width >= 1024) assert.ok(bounds.asideLeft > bounds.formRight, `summary not beside the form at ${width}`);
+    for (const panel of bounds.panels) {
+      assert.ok(panel.content <= panel.width + 1, `${panel.name} overflows at ${width}: ${JSON.stringify(panel)}`);
+    }
+  }
+  assert.equal(await read('#paid-total-views'), '145000');
   assert.deepEqual(errors, []);
-  console.log('PASS Live calculator route, simultaneous paid rows, campaign budget, impressions vs views, CSV, reload and mobile table');
+  console.log('PASS Live calculator route, simultaneous paid rows, campaign budget, impressions vs views, CSV, reload and no sideways scrolling from 320px to 1920px');
 } finally {
   await browser?.close();
   server.kill();
