@@ -740,18 +740,13 @@
       box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
     }
 
-    .paid-media-mode {
-      display: flex;
-      gap: 1rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .paid-media-mode label {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      cursor: pointer;
-    }
+    .paid-media-plan { grid-column: 1 / -1; }
+    .paid-media-note { margin: 0.35rem 0 0.7rem; color: var(--muted); font-size: 0.88rem; }
+    .paid-media-plan .table-wrapper { overflow-x: auto; }
+    .paid-media-table { min-width: 640px; }
+    .paid-media-table input { width: 100%; min-width: 78px; max-width: 140px; }
+    .paid-media-table output { white-space: nowrap; }
+    .paid-media-totals { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
 
     .input-group {
       display: grid;
@@ -1266,25 +1261,25 @@
       </section>
 
       <div class="section-pair">
-        <section>
-          <h2>Paid Media Options</h2>
-          <div class="paid-media-mode">
-            <label><input type="radio" name="paid-mode" value="cpv" /> CPV</label>
-            <label><input type="radio" name="paid-mode" value="cpm" /> CPM Mode</label>
+        <section class="paid-media-plan">
+          <h2>Paid Media</h2>
+          <p class="paid-media-note" id="paid-media-help">
+            Enter the budget and client rate for each placement you want to use (including margin).
+            CPM buys impressions. Add an estimated view rate to forecast how many of those impressions become views.
+          </p>
+          <div class="table-wrapper">
+            <table class="paid-media-table" aria-label="Paid media plan" aria-describedby="paid-media-help">
+              <thead><tr><th scope="col">Placement</th><th scope="col">Budget ($)</th><th scope="col">Client rate ($)</th><th scope="col">View rate (%)</th><th scope="col">Est. impressions</th><th scope="col">Est. views</th></tr></thead>
+              <tbody id="paid-media-lines"></tbody>
+            </table>
           </div>
-          <div class="input-group">
-            <div class="input-row">
-              <label for="paid-budget">
-                Paid Media Budget (Including Margin)
-                <span id="paid-budget-percent" class="field-note"></span>
-              </label>
-              <input type="number" id="paid-budget" min="0" step="100" />
-            </div>
-            <div class="input-row">
-              <label id="paid-rate-label" for="paid-rate">Client CPV (Including Margin)</label>
-              <input type="number" id="paid-rate" min="0" step="0.001" />
-            </div>
+          <div class="paid-media-totals" aria-live="polite">
+            <strong>Total paid budget: <output id="paid-total-budget">$0</output></strong>
+            <span>Impressions: <output id="paid-total-impressions">0</output></span>
+            <span>Views: <output id="paid-total-views">0</output></span>
+            <span id="paid-budget-percent" class="field-note"></span>
           </div>
+          <p id="paid-media-warning" class="paid-media-note" hidden></p>
         </section>
 
         <section>
@@ -1330,7 +1325,7 @@
         <h2>Campaign Insights</h2>
         <div class="chart-grid">
           <div class="chart-card">
-            <h3>Budget Split by Platform</h3>
+            <h3>Content &amp; Paid Media Budget by Platform</h3>
             <div class="chart-wrapper">
               <canvas id="platform-budget-chart"></canvas>
             </div>
@@ -1544,12 +1539,68 @@
     chartStates.sizeContent.alternateType = 'pie';
     chartStates.sizeContent.currentType = 'bar';
 
-    const CPV_WITH_MARGIN_LABEL = 'Client CPV (Including Margin)';
-
     const DEFAULT_PAID_RATES = {
       cpv: 0.07,
       cpm: 12,
     };
+
+    const PAID_PLACEMENTS = [
+      { id: 'youtubeCpm', platform: 'YouTube', mode: 'cpm' },
+      { id: 'youtubeCpv', platform: 'YouTube', mode: 'cpv' },
+      { id: 'tiktokCpm', platform: 'TikTok', mode: 'cpm' },
+      { id: 'instagramCpm', platform: 'Instagram', mode: 'cpm' },
+    ];
+
+    function nonnegativePaidNumber(value) {
+      const number = Number(value);
+      return Number.isFinite(number) && number > 0 ? number : 0;
+    }
+
+    function normalizePaidMedia(media = {}) {
+      const placements = {};
+      for (const { id, mode } of PAID_PLACEMENTS) {
+        const row = media.placements?.[id] || {};
+        placements[id] = {
+          budget: nonnegativePaidNumber(row.budget),
+          rate: row.rate == null ? DEFAULT_PAID_RATES[mode] : nonnegativePaidNumber(row.rate),
+          viewRate: Math.min(100, nonnegativePaidNumber(row.viewRate)),
+        };
+      }
+      // Old plans had one budget without a named platform. Preserve it separately
+      // rather than guessing which placement the user intended.
+      const savedLegacy = media.legacy ?? (media.placements ? null : media);
+      const legacyMode = savedLegacy?.mode === 'cpm' ? 'cpm' : 'cpv';
+      const legacyBudget = nonnegativePaidNumber(savedLegacy?.budget);
+      const customLegacyRate = nonnegativePaidNumber(savedLegacy?.rate);
+      const legacy = legacyBudget > 0 || (customLegacyRate > 0 && customLegacyRate !== DEFAULT_PAID_RATES[legacyMode]) ? {
+        mode: legacyMode,
+        budget: legacyBudget,
+        rate: savedLegacy.rate == null || (!media.placements && nonnegativePaidNumber(savedLegacy.rate) === 0)
+          ? DEFAULT_PAID_RATES[legacyMode] : nonnegativePaidNumber(savedLegacy.rate),
+        viewRate: Math.min(100, nonnegativePaidNumber(savedLegacy.viewRate)),
+      } : null;
+      return { placements, legacy };
+    }
+
+    function calculatePaidMedia(media = {}) {
+      const { placements, legacy } = normalizePaidMedia(media ?? {});
+      const inputs = PAID_PLACEMENTS.map(item => ({ ...item, ...placements[item.id] }));
+      if (legacy) inputs.push({ id: 'legacy', platform: 'Unallocated', ...legacy });
+      const lines = inputs.map(row => {
+        const label = `${row.platform} ${row.mode.toUpperCase()}`;
+        const units = row.rate > 0 ? row.budget / row.rate * (row.mode === 'cpm' ? 1000 : 1) : 0;
+        const delivery = Number.isFinite(units) ? units : 0;
+        const impressions = row.mode === 'cpm' ? delivery : 0;
+        const views = row.mode === 'cpv' ? delivery : impressions * (row.viewRate / 100);
+        return { ...row, label, impressions, views };
+      });
+      return {
+        lines,
+        budget: lines.reduce((sum, row) => sum + row.budget, 0),
+        impressions: lines.reduce((sum, row) => sum + row.impressions, 0),
+        views: lines.reduce((sum, row) => sum + row.views, 0),
+      };
+    }
 
     const SIZE_MULT = {
       Icon: { views: 2.5 },
@@ -1909,11 +1960,7 @@
         perCreator: 0,
       },
       campaignLines: [createDefaultLine()],
-      paidMedia: {
-        mode: 'cpv',
-        budget: 0,
-        rate: DEFAULT_PAID_RATES.cpv,
-      },
+      paidMedia: normalizePaidMedia(),
       marginGoal: 40,
       insightNotes: '',
     };
@@ -1984,10 +2031,7 @@
         return base;
       }
       const parsed = structuredClone(source);
-      const mergedPaidMedia = { ...base.paidMedia, ...(parsed.paidMedia || {}) };
-      if (!mergedPaidMedia.rate || mergedPaidMedia.rate <= 0) {
-        mergedPaidMedia.rate = DEFAULT_PAID_RATES[mergedPaidMedia.mode] ?? DEFAULT_PAID_RATES.cpv;
-      }
+      const mergedPaidMedia = normalizePaidMedia(parsed.paidMedia || {});
       const sourceLines = Array.isArray(parsed.campaignLines) && parsed.campaignLines.length
         ? parsed.campaignLines
         : base.campaignLines;
@@ -2056,8 +2100,7 @@
         return acc + views;
       }, 0);
       const organicViewsAdjusted = organicViewsRaw * (modifiers.organicViewMultiplier ?? 1);
-      const paidBudget = normalized.paidMedia?.budget || 0;
-      const paidViews = calculatePaidViews(normalized.paidMedia);
+      const { budget: paidBudget, views: paidViews, impressions: paidImpressions } = calculatePaidMedia(normalized.paidMedia);
       const otherCosts = normalized.otherCosts || {};
       const otherTotal = Number(otherCosts.other || 0) + Number(otherCosts.study || 0);
       const preciseProjectWithMargin = Number(otherCosts.preciseProject ?? otherCosts.additional ?? 0);
@@ -2098,6 +2141,7 @@
         totalCreators,
         organicViewsAdjusted,
         paidViews,
+        paidImpressions,
         totalContentPieces,
         totalEstimatedFollowers,
         totalPrice,
@@ -2372,7 +2416,7 @@
         const travelCost = modifiers.travelRequired
           ? (normalized.travel?.creators || 0) * (normalized.travel?.perCreator || 0)
           : 0;
-        const paidBudget = Number(normalized.paidMedia?.budget || 0);
+        const { budget: paidBudget, lines: paidLines, impressions: paidImpressions } = calculatePaidMedia(normalized.paidMedia);
         const baseCOGs = feeAdjustedContent + otherTotal + travelCost;
         const totalCOGs = baseCOGs;
         const marginGoalPct = Math.max(0, Number(normalized.marginGoal || 0)) / 100;
@@ -2380,7 +2424,6 @@
         const totalPriceExcludingPaid = baseCOGs * markupMultiplier;
         const priceMultiplier = baseCOGs > 0 ? totalPriceExcludingPaid / baseCOGs : 1;
         const totalPrice = totalPriceExcludingPaid + paidBudget + extraProjectCosts;
-        const paidViews = calculatePaidViews(normalized.paidMedia);
 
         const detailedLines = processedLines.map(line => {
           const clientTotal = line.cogsTotal * priceMultiplier;
@@ -2425,6 +2468,7 @@
           'Travel',
           'Niche',
           'Margin Goal (%)',
+          'Estimated Paid Impressions',
         ];
 
         function formatNumberValue(value, decimals) {
@@ -2567,31 +2611,20 @@
           ]);
         }
 
-        if (paidBudget > 0) {
-          const paidCpv = paidViews > 0 ? paidBudget / paidViews : 0;
-          const paidCpm = paidCpv * 1000;
+        paidLines.filter(row => row.budget > 0).forEach(row => {
+          const paidCpv = row.views > 0 ? row.budget / row.views : NaN;
+          const paidCpm = row.mode === 'cpm' && row.rate > 0 ? row.rate : NaN;
           rows.push([
-            campaignName,
-            brand,
-            'Paid Media',
-            '',
-            '',
-            '',
-            '',
-            '',
-            '',
-            formatNumberValue(paidViews, 0),
-            formatNumberValue(paidBudget, 2),
-            formatNumberValue(paidBudget, 2),
-            formatNumberValue(paidCpv, 3),
-            formatNumberValue(paidCpv, 3),
+            campaignName, brand, row.platform, `Paid Media – ${row.mode.toUpperCase()}`,
+            '', '', '', '', '',
+            row.views ? formatNumberValue(row.views, 0) : '',
+            '', formatNumberValue(row.budget, 2),
+            '', formatNumberValue(paidCpv, 3),
             formatNumberValue(paidCpm, 2),
-            rush,
-            travel,
-            niche,
-            marginGoalLabel,
+            rush, travel, niche, marginGoalLabel,
+            row.impressions ? formatNumberValue(row.impressions, 0) : '',
           ]);
-        }
+        });
 
         const overallCogsCpv = summary.totalViews > 0 ? totalCOGs / summary.totalViews : 0;
         const totalClientCpv = summary.totalViews > 0 ? totalPrice / summary.totalViews : 0;
@@ -2617,10 +2650,11 @@
           travel,
           niche,
           marginGoalLabel,
+          formatNumberValue(paidImpressions, 0),
         ]);
 
         const headerLine = headers.map(wrapCsvValue).join(',');
-        const rowLines = rows.map(row => row.map(wrapCsvValue).join(',')).join('\n');
+        const rowLines = rows.map(row => headers.map((_, index) => wrapCsvValue(row[index])).join(',')).join('\n');
         const csvContent = rows.length ? `${headerLine}\n${rowLines}` : headerLine;
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -3155,72 +3189,86 @@
     }
 
     function bindPaidMedia() {
-      const modeInputs = document.querySelectorAll('input[name="paid-mode"]');
-      const budgetInput = document.getElementById('paid-budget');
-      const rateInput = document.getElementById('paid-rate');
-
-      if (!state.paidMedia.rate || state.paidMedia.rate <= 0) {
-        state.paidMedia.rate = DEFAULT_PAID_RATES[state.paidMedia.mode] ?? DEFAULT_PAID_RATES.cpv;
-      }
-
-      modeInputs.forEach(input => {
-        input.checked = state.paidMedia.mode === input.value;
-        input.addEventListener('change', () => {
-          if (input.checked) {
-            const previousMode = state.paidMedia.mode;
-            const previousRate = state.paidMedia.rate;
-            state.paidMedia.mode = input.value;
-            if (!previousRate || previousRate === (DEFAULT_PAID_RATES[previousMode] ?? DEFAULT_PAID_RATES.cpv)) {
-              state.paidMedia.rate = DEFAULT_PAID_RATES[state.paidMedia.mode] ?? DEFAULT_PAID_RATES.cpv;
-            }
-            rateInput.value = Number(state.paidMedia.rate || 0);
-            saveState();
-            updatePaidRateLabel();
-            recalc();
-          }
-        });
-      });
-
-      budgetInput.value = Number(state.paidMedia.budget || 0);
-      budgetInput.addEventListener('change', () => {
-        state.paidMedia.budget = parseFloat(budgetInput.value) || 0;
-        saveState();
+      syncPaidMediaInputs();
+      const body = document.getElementById('paid-media-lines');
+      if (!body) return;
+      body.onchange = event => {
+        const { placement, field } = event.target.dataset;
+        if (!['budget', 'rate', 'viewRate'].includes(field)) return;
+        const row = placement === 'legacy' ? state.paidMedia.legacy : state.paidMedia.placements[placement];
+        if (!row) return;
+        const value = nonnegativePaidNumber(event.target.value);
+        row[field] = field === 'viewRate' ? Math.min(100, value) : value;
+        event.target.value = row[field] || '';
+        if (placement === 'legacy' && field === 'budget' && value === 0) {
+          state.paidMedia.legacy = null;
+          syncPaidMediaInputs();
+        }
         recalc();
-      });
-
-      rateInput.value = Number(state.paidMedia.rate || 0);
-      rateInput.addEventListener('change', () => {
-        state.paidMedia.rate = parseFloat(rateInput.value) || 0;
-        saveState();
-        recalc();
-      });
-
-      updatePaidRateLabel();
+      };
     }
 
     function syncPaidMediaInputs() {
-      const modeInputs = document.querySelectorAll('input[name="paid-mode"]');
-      modeInputs.forEach(input => {
-        input.checked = state.paidMedia.mode === input.value;
-      });
-      const budgetInput = document.getElementById('paid-budget');
-      if (budgetInput) {
-        budgetInput.value = Number(state.paidMedia.budget || 0);
-      }
-      const rateInput = document.getElementById('paid-rate');
-      if (rateInput) {
-        rateInput.value = Number(state.paidMedia.rate || 0);
-      }
-      updatePaidRateLabel();
+      const body = document.getElementById('paid-media-lines');
+      if (!body) return;
+      const { lines } = calculatePaidMedia(state.paidMedia);
+      body.replaceChildren(...lines.map(row => {
+        const tr = document.createElement('tr');
+        const title = document.createElement('th');
+        title.scope = 'row';
+        title.textContent = row.label;
+        tr.append(title);
+        for (const [field, name, step] of [['budget', 'budget', '0.01'], ['rate', 'client rate', '0.001'], ['viewRate', 'view rate', '0.01']]) {
+          const cell = document.createElement('td');
+          if (field === 'viewRate' && row.mode === 'cpv') cell.textContent = '—';
+          else {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.min = '0';
+            input.step = step;
+            input.inputMode = 'decimal';
+            input.dataset.placement = row.id;
+            input.dataset.field = field;
+            input.setAttribute('aria-label', `${row.label} ${name}`);
+            if (field === 'viewRate') input.max = '100';
+            input.value = row[field] || '';
+            cell.append(input);
+          }
+          tr.append(cell);
+        }
+        for (const field of ['impressions', 'views']) {
+          const cell = document.createElement('td');
+          const output = document.createElement('output');
+          output.id = `paid-${row.id}-${field}`;
+          cell.append(output);
+          tr.append(cell);
+        }
+        return tr;
+      }));
+      updatePaidMediaDelivery(calculatePaidMedia(state.paidMedia));
     }
 
-    function updatePaidRateLabel() {
-      const label = document.getElementById('paid-rate-label');
-      const isCpm = state.paidMedia.mode === 'cpm';
-      label.textContent = isCpm ? 'CPM' : CPV_WITH_MARGIN_LABEL;
-      const rateInput = document.getElementById('paid-rate');
-      rateInput.step = isCpm ? '0.1' : '0.001';
-      rateInput.placeholder = (DEFAULT_PAID_RATES[state.paidMedia.mode] ?? DEFAULT_PAID_RATES.cpv).toString();
+    function updatePaidMediaDelivery(plan) {
+      const display = (id, value) => {
+        const output = document.getElementById(id);
+        if (output) output.textContent = value;
+      };
+      for (const row of plan.lines) {
+        display(`paid-${row.id}-impressions`, row.mode === 'cpm' && row.rate > 0 ? formatNumber(row.impressions) : '—');
+        display(`paid-${row.id}-views`, row.rate > 0 && (row.mode === 'cpv' || row.viewRate > 0) ? formatNumber(row.views) : '—');
+      }
+      display('paid-total-budget', formatCurrency(plan.budget));
+      display('paid-total-impressions', formatNumber(plan.impressions));
+      display('paid-total-views', formatNumber(plan.views));
+      const warning = document.getElementById('paid-media-warning');
+      if (warning) {
+        const messages = [];
+        if (plan.lines.some(row => row.budget > 0 && row.rate <= 0)) messages.push('A funded row has no client rate, so its budget is included but delivery is not estimated.');
+        if (plan.lines.some(row => row.budget > 0 && row.mode === 'cpm' && !row.viewRate)) messages.push('CPM rows without a view rate contribute impressions only, not views.');
+        if (plan.lines.some(row => row.id === 'legacy')) messages.push('An unallocated row is from a saved plan. Keep it as is or move the budget to a named placement and clear the old row.');
+        warning.hidden = !messages.length;
+        warning.textContent = messages.join(' ');
+      }
     }
 
     function bindOtherCosts() {
@@ -3511,8 +3559,9 @@
         ? (state.travel.creators || 0) * (state.travel.perCreator || 0)
         : 0;
 
-      const paidBudget = state.paidMedia.budget || 0;
-      const paidViews = calculatePaidViews(state.paidMedia);
+      const paidPlan = calculatePaidMedia(state.paidMedia);
+      const { budget: paidBudget, views: paidViews, impressions: paidImpressions } = paidPlan;
+      updatePaidMediaDelivery(paidPlan);
       const baseCOGs = feeAdjustedContent + otherTotal + travelCost;
       const totalCOGs = baseCOGs;
       const totalCostWithExtras = baseCOGs + paidBudget + extraProjectCosts;
@@ -3522,6 +3571,12 @@
       const totalPrice = totalPriceExcludingPaid + paidBudget + extraProjectCosts;
       const grossMargin = totalPrice - totalCostWithExtras;
       const priceMultiplier = baseCOGs > 0 ? totalPriceExcludingPaid / baseCOGs : 1;
+      // Show like-for-like client budgets and forecast views for paid and organic.
+      for (const platform of Object.keys(platformBudget)) platformBudget[platform] *= priceMultiplier;
+      for (const row of paidPlan.lines) {
+        if (row.budget > 0) platformBudget[row.platform] = (platformBudget[row.platform] || 0) + row.budget;
+        if (row.views > 0) platformViews[row.platform] = (platformViews[row.platform] || 0) + row.views;
+      }
       contentLines.forEach(line => {
         const baseCpv = Number.isFinite(line.cpvWithWhitelist) ? line.cpvWithWhitelist : line.unitRate || 0;
         const cogsCpv = baseCpv * (modifiers.feeMultiplier ?? 1);
@@ -3560,6 +3615,7 @@
         influencerCogs,
         paidMediaWithMargin,
         paidViews,
+        paidImpressions,
         totalCOGs,
         totalPrice,
         grossMargin,
@@ -3628,16 +3684,6 @@
       saveState();
     }
 
-    function calculatePaidViews(sourcePaidMedia = state.paidMedia) {
-      const media = sourcePaidMedia || {};
-      const { mode, budget, rate } = media;
-      if (!rate || rate <= 0) return 0;
-      if (mode === 'cpm') {
-        return (budget || 0) / rate * 1000;
-      }
-      return (budget || 0) / rate;
-    }
-
     function updateSummary(data) {
       const costGrid = document.getElementById('cost-summary');
       const metricsGrid = document.getElementById('summary-grid');
@@ -3684,6 +3730,7 @@
         const metricItems = [
           ['Organic Views (adj.)', data.organicViewsAdjusted],
           ['Paid Views', data.paidViews],
+          ['Paid Impressions', data.paidImpressions],
           ['Total Estimated Views', data.totalViews],
           ['Total Content Pieces', data.totalContentPieces],
           ['Total Creators', data.totalCreators],
@@ -3783,7 +3830,7 @@
       let formatted;
       if (!Number.isFinite(share) || share <= 0) {
         formatted = '0%';
-      } else if (share >= 99.95) {
+      } else if (share >= 99.95 && share < 100.05) {
         formatted = '100%';
       } else if (share >= 10) {
         formatted = `${share.toFixed(0)}%`;
