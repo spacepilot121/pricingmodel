@@ -40,8 +40,8 @@ context.spend = spend;
 let plan = vm.runInContext('calculatePaidMedia(spend)', context);
 assert.equal(plan.budget, 3000);
 assert.equal(plan.impressions, 300000);
-assert.equal(Math.round(plan.views), 45000);
-assert.equal(plan.lines.find(row => row.id === 'instagramCpm').views, 0);
+assert.equal(Math.round(plan.views), 145000);
+assert.equal(plan.lines.find(row => row.id === 'instagramCpm').views, 100000);
 assert.equal(plan.lines.find(row => row.id === 'youtubeCpv').impressions, 0);
 spend.placements.instagramCpm.rate = 0;
 spend.placements.tiktokCpm.viewRate = 300;
@@ -54,7 +54,9 @@ plan = vm.runInContext('calculatePaidMedia(normalizePaidMedia(legacyCpm))', cont
 assert.equal(plan.lines.at(-1).label, 'Unallocated CPM');
 assert.equal(plan.budget, 200);
 assert.equal(plan.impressions, 20000);
-assert.equal(plan.views, 0);
+assert.equal(plan.views, 20000);
+context.explicitZero = {placements: {youtubeCpm: {budget: 200, rate: 10, viewRate: 0}}};
+assert.equal(vm.runInContext('calculatePaidMedia(explicitZero).views', context), 0);
 console.log('PASS Four paid rows, views vs. impressions, invalid rates and legacy CPM');
 
 const original = {id: 'original', name: 'Original', data: {details: {campaignName: 'Original'}, marginGoal: 25, paidMedia: {rate: 0.06}, campaignLines: [{}]}};

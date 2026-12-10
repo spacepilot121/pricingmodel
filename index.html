@@ -1265,7 +1265,7 @@
           <h2>Paid Media</h2>
           <p class="paid-media-note" id="paid-media-help">
             Enter the budget and client rate for each placement you want to use (including margin).
-            CPM buys impressions. Add an estimated view rate to forecast how many of those impressions become views.
+            Short-form CPM forecasts one play-start view per impression by default. Adjust the assumed view rate if needed. YouTube integration CPV forecasts separately priced views. These are estimates, not unique reach or guaranteed watch time.
           </p>
           <div class="table-wrapper">
             <table class="paid-media-table" aria-label="Paid media plan" aria-describedby="paid-media-help">
@@ -1545,10 +1545,10 @@
     };
 
     const PAID_PLACEMENTS = [
-      { id: 'youtubeCpm', platform: 'YouTube', mode: 'cpm' },
-      { id: 'youtubeCpv', platform: 'YouTube', mode: 'cpv' },
+      { id: 'youtubeCpm', platform: 'YouTube', placement: 'YouTube Shorts', mode: 'cpm' },
+      { id: 'youtubeCpv', platform: 'YouTube', placement: 'YouTube integrations', mode: 'cpv' },
       { id: 'tiktokCpm', platform: 'TikTok', mode: 'cpm' },
-      { id: 'instagramCpm', platform: 'Instagram', mode: 'cpm' },
+      { id: 'instagramCpm', platform: 'Instagram', placement: 'Instagram Reels', mode: 'cpm' },
     ];
 
     function nonnegativePaidNumber(value) {
@@ -1563,7 +1563,7 @@
         placements[id] = {
           budget: nonnegativePaidNumber(row.budget),
           rate: row.rate == null ? DEFAULT_PAID_RATES[mode] : nonnegativePaidNumber(row.rate),
-          viewRate: Math.min(100, nonnegativePaidNumber(row.viewRate)),
+          viewRate: mode === 'cpm' ? Math.min(100, nonnegativePaidNumber(row.viewRate ?? 100)) : 0,
         };
       }
       // Old plans had one budget without a named platform. Preserve it separately
@@ -1572,12 +1572,13 @@
       const legacyMode = savedLegacy?.mode === 'cpm' ? 'cpm' : 'cpv';
       const legacyBudget = nonnegativePaidNumber(savedLegacy?.budget);
       const customLegacyRate = nonnegativePaidNumber(savedLegacy?.rate);
-      const legacy = legacyBudget > 0 || (customLegacyRate > 0 && customLegacyRate !== DEFAULT_PAID_RATES[legacyMode]) ? {
+      const legacy = legacyBudget > 0 || savedLegacy?.mode === 'cpm' || (customLegacyRate > 0 && customLegacyRate !== DEFAULT_PAID_RATES[legacyMode]) ? {
         mode: legacyMode,
         budget: legacyBudget,
         rate: savedLegacy.rate == null || (!media.placements && nonnegativePaidNumber(savedLegacy.rate) === 0)
           ? DEFAULT_PAID_RATES[legacyMode] : nonnegativePaidNumber(savedLegacy.rate),
-        viewRate: Math.min(100, nonnegativePaidNumber(savedLegacy.viewRate)),
+        // The old CPM calculator treated all estimated impressions as views.
+        viewRate: legacyMode === 'cpm' ? Math.min(100, nonnegativePaidNumber(savedLegacy.viewRate ?? 100)) : 0,
       } : null;
       return { placements, legacy };
     }
@@ -1587,7 +1588,7 @@
       const inputs = PAID_PLACEMENTS.map(item => ({ ...item, ...placements[item.id] }));
       if (legacy) inputs.push({ id: 'legacy', platform: 'Unallocated', ...legacy });
       const lines = inputs.map(row => {
-        const label = `${row.platform} ${row.mode.toUpperCase()}`;
+        const label = `${row.placement ?? row.platform} ${row.mode.toUpperCase()}`;
         const units = row.rate > 0 ? row.budget / row.rate * (row.mode === 'cpm' ? 1000 : 1) : 0;
         const delivery = Number.isFinite(units) ? units : 0;
         const impressions = row.mode === 'cpm' ? delivery : 0;
@@ -2615,7 +2616,7 @@
           const paidCpv = row.views > 0 ? row.budget / row.views : NaN;
           const paidCpm = row.mode === 'cpm' && row.rate > 0 ? row.rate : NaN;
           rows.push([
-            campaignName, brand, row.platform, `Paid Media – ${row.mode.toUpperCase()}`,
+            campaignName, brand, row.placement ?? row.platform, `Paid Media – ${row.mode.toUpperCase()}`,
             '', '', '', '', '',
             row.views ? formatNumberValue(row.views, 0) : '',
             '', formatNumberValue(row.budget, 2),
@@ -3197,9 +3198,9 @@
         if (!['budget', 'rate', 'viewRate'].includes(field)) return;
         const row = placement === 'legacy' ? state.paidMedia.legacy : state.paidMedia.placements[placement];
         if (!row) return;
-        const value = nonnegativePaidNumber(event.target.value);
+        const value = field === 'viewRate' && event.target.value === '' ? 100 : nonnegativePaidNumber(event.target.value);
         row[field] = field === 'viewRate' ? Math.min(100, value) : value;
-        event.target.value = row[field] || '';
+        event.target.value = field === 'viewRate' ? row[field] : row[field] || '';
         if (placement === 'legacy' && field === 'budget' && value === 0) {
           state.paidMedia.legacy = null;
           syncPaidMediaInputs();
@@ -3231,7 +3232,7 @@
             input.dataset.field = field;
             input.setAttribute('aria-label', `${row.label} ${name}`);
             if (field === 'viewRate') input.max = '100';
-            input.value = row[field] || '';
+            input.value = field === 'viewRate' ? row[field] : row[field] || '';
             cell.append(input);
           }
           tr.append(cell);
@@ -3255,7 +3256,7 @@
       };
       for (const row of plan.lines) {
         display(`paid-${row.id}-impressions`, row.mode === 'cpm' && row.rate > 0 ? formatNumber(row.impressions) : '—');
-        display(`paid-${row.id}-views`, row.rate > 0 && (row.mode === 'cpv' || row.viewRate > 0) ? formatNumber(row.views) : '—');
+        display(`paid-${row.id}-views`, row.rate > 0 ? formatNumber(row.views) : '—');
       }
       display('paid-total-budget', formatCurrency(plan.budget));
       display('paid-total-impressions', formatNumber(plan.impressions));
@@ -3264,8 +3265,7 @@
       if (warning) {
         const messages = [];
         if (plan.lines.some(row => row.budget > 0 && row.rate <= 0)) messages.push('A funded row has no client rate, so its budget is included but delivery is not estimated.');
-        if (plan.lines.some(row => row.budget > 0 && row.mode === 'cpm' && !row.viewRate)) messages.push('CPM rows without a view rate contribute impressions only, not views.');
-        if (plan.lines.some(row => row.id === 'legacy')) messages.push('An unallocated row is from a saved plan. Keep it as is or move the budget to a named placement and clear the old row.');
+        if (plan.lines.some(row => row.id === 'legacy')) messages.push('The unallocated row keeps your previous budget, rate and view calculation. The old planner did not record a placement. Move the budget to a named row if you want to allocate it.');
         warning.hidden = !messages.length;
         warning.textContent = messages.join(' ');
       }
