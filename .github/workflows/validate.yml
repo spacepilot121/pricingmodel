@@ -30,6 +30,8 @@ jobs:
         working-directory: client
       - name: Verify the built browser interface with mocked providers
         run: node tests/review-ui.mjs
+      - name: Verify the multi-placement paid media planner
+        run: node tests/paid-media-ui.mjs
       - run: npm install --ignore-scripts
         working-directory: server
       - run: npm run build
